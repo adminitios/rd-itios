@@ -1,0 +1,25 @@
+# Credentials and local/private operations
+.env
+.env.*
+!.env.example
+*.p12
+*.pfx
+*.jks
+*.keystore
+*.key
+*.pem
+private/
+internal/
+reports/
+*.log
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+# Generated packages and build outputs
+target/
+output/
+*.apk
+*.dmg
+*.exe
+*.msi
+*.pkg.tar.zst

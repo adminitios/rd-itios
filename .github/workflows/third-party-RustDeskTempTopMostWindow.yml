@@ -1,0 +1,73 @@
+name: build RustDeskTempTopMostWindow
+'on':
+  workflow_call:
+    inputs:
+      rustdesk-version:
+        description: RustDesk version, used to select a compatible privacy DLL
+        type: string
+        default: ''
+      upload-artifact:
+        type: boolean
+        default: true
+      target:
+        description: Target
+        required: true
+        type: string
+      configuration:
+        description: Configuration
+        required: true
+        type: string
+      platform:
+        description: Platform
+        required: true
+        type: string
+      target_version:
+        description: TargetVersion
+        required: true
+        type: string
+env:
+  project_path: WindowInjection/WindowInjection.vcxproj
+  PYTHONUTF8: '1'
+  PYTHONIOENCODING: utf-8
+jobs:
+  build-RustDeskTempTopMostWindow:
+    runs-on: ${{ inputs.target }}
+    strategy:
+      fail-fast: false
+    env:
+      build_output_dir: RustDeskTempTopMostWindow/WindowInjection/${{ inputs.platform }}/${{ inputs.configuration }}
+      privacylink_url: 'false'
+    steps:
+    - name: Add MSBuild to PATH
+      uses: microsoft/setup-msbuild@30375c66a4eea26614e0d39710365f22f8b0af57 # v3
+    - name: Checkout Repository
+      uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+    - name: Download the source code
+      run: 'git clone https://github.com/rustdesk-org/RustDeskTempTopMostWindow RustDeskTempTopMostWindow
+
+        '
+    - name: Build the project
+      uses: nick-fields/retry@ce71cc2ab81d554ebbe88c79ab5975992d79ba08 # v3
+      with:
+        timeout_minutes: 5
+        max_attempts: 3
+        retry_wait_seconds: 15
+        shell: pwsh
+        command: "cd RustDeskTempTopMostWindow\ngit checkout ecd8d6a139eee76845ea66423fb739af450fda90\nif ($LASTEXITCODE -ne\
+          \ 0) { throw \"Failed to checkout privacy DLL source\" }\nif ($env:privacylink_url-ne \"false\") {\n  Invoke-WebRequest\
+          \ -Uri ${{ env.privacylink_url }}/get_png?filename=${{ env.privacylink_file }}\"&\"uuid=${{ env.privacylink_uuid\
+          \ }} -OutFile privacy.png\n  python \"$env:GITHUB_WORKSPACE/.github/patches/privacyScreen.py\"\n  if ($LASTEXITCODE\
+          \ -ne 0) { throw \"Failed to convert privacy image\" }\n  rm ./WindowInjection/img.cpp\n  mv img.cpp ./WindowInjection/img.cpp\n\
+          }\nmsbuild ${{ env.project_path }} -p:Configuration=${{ inputs.configuration }} -p:Platform=${{ inputs.platform\
+          \ }} /p:TargetVersion=${{ inputs.target_version }}\n"
+    - name: Archive build artifacts
+      uses: actions/upload-artifact@330a01c490aca151604b8cf639adc76d48f6c5d4 # v5
+      if: ${{ inputs.upload-artifact }}
+      with:
+        name: topmostwindow-artifacts
+        path: './${{ env.build_output_dir }}/WindowInjection.dll
+
+          '
+    timeout-minutes: 180
+permissions:
+  contents: read

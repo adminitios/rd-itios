@@ -1,0 +1,12 @@
+title = "rd.itios secret scanning"
+[extend]
+useDefault = true
+
+# This exact server verification key is intentionally public on rd.itios.ru.
+# Do not exclude files, directories, or entire commits from scanning.
+[[rules]]
+id = "generic-api-key"
+[[rules.allowlists]]
+description = "Exact public rendezvous-server verification key; not a credential"
+regexTarget = "secret"
+regexes = ['''^QK8PKysfn9ps6Cjj7BvBgYc37OFWmLiOkNPqHFCUiEE=$''']
